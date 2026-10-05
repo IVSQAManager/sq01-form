@@ -515,6 +515,21 @@
   </div>
 </div>
 
+<!-- ═══════════════════════════════════════════════════
+     PAGE 5b — Fallback (online submission unavailable)
+═══════════════════════════════════════════════════ -->
+<div class="page" id="page-fallback">
+  <div class="card success-box">
+    <div class="check">📥</div>
+    <h2>Online Submission Temporarily Unavailable</h2>
+    <p>Your responses have been saved to a file that just downloaded to your computer (usually in your <strong>Downloads</strong> folder).</p>
+    <p style="font-size:0.9rem;color:var(--sub);">Please attach that file to an email and send it to <strong>qaqc@infinityvalve.com</strong> — we'll process it the same as an online submission. We apologize for the inconvenience.</p>
+    <div style="margin-top:16px;display:flex;gap:10px;justify-content:center;">
+      <button class="btn btn-primary" onclick="openMailto(event)">✉️ Open Email to Send</button>
+    </div>
+  </div>
+</div>
+
 <script>
 // ═══════════════════════════════════════════════════════════
 //  STATE
@@ -531,7 +546,7 @@ const state = {
   prefill: null
 };
 
-const PAGES = ['page-welcome','page-class','page-info','page-risk','page-questionnaire','page-declare','page-success'];
+const PAGES = ['page-welcome','page-class','page-info','page-risk','page-questionnaire','page-declare','page-success','page-fallback'];
 
 // ═══════════════════════════════════════════════════════════
 //  RISK MATRIX DATA
@@ -702,7 +717,8 @@ function updateProgress() {
     'page-questionnaire': { pct: 55,  label: 'Step 3 — Quality System Questionnaire' },
     'page-risk':          { pct: 75,  label: 'Step 4 — Risk Assessment' },
     'page-declare':       { pct: 90,  label: 'Final Step — Declaration & Signature' },
-    'page-success':       { pct: 100, label: 'Complete!' }
+    'page-success':       { pct: 100, label: 'Complete!' },
+    'page-fallback':      { pct: 100, label: 'Saved — Please Email' }
   };
   const p = labels[state.currentPage] || { pct: 0, label: '' };
   document.getElementById('progressFill').style.width = p.pct + '%';
@@ -1189,7 +1205,23 @@ async function generatePackage() {
   } catch (err) {
     submitBtn.disabled = false;
     submitBtn.innerHTML = origText;
-    alert('Submission failed: ' + err.message + '\n\nPlease try again or contact qaqc@infinityvalve.com.');
+    try {
+      const safeCompany = (pkg.company.name || 'SQ01').replace(/[^a-z0-9]+/gi, '_');
+      const fname = `SQ01_${safeCompany}_${new Date().toISOString().slice(0,10)}.json`;
+      const blob = new Blob([JSON.stringify(pkg, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fname;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      state._lastDownloadFile = fname;
+      navigateTo('page-fallback');
+    } catch (dlErr) {
+      alert('Submission failed: ' + err.message + '\n\nPlease try again or contact qaqc@infinityvalve.com.');
+    }
   }
 }
 
