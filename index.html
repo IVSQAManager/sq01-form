@@ -152,7 +152,7 @@
 <div class="header">
   <div class="header-text">
     <h1>Infinity Valve &amp; Supply</h1>
-    <p>SQ-01 — Supplier Qualification &amp; Risk Assessment &nbsp;|&nbsp; Rev. 1 &nbsp;|&nbsp; 11-03-2026</p>
+    <p>SQ-01 — Supplier Qualification &amp; Risk Assessment &nbsp;|&nbsp; Rev. 2 &nbsp;|&nbsp; 12-14-2026</p>
     <p style="font-size:0.7rem;opacity:0.5;margin:0;">Replaces Form-5.6.1-1 and Form-5.6.1-2</p>
   </div>
 </div>
@@ -256,6 +256,10 @@
       <label class="product-option" data-class="critical">
         <input type="checkbox" name="product_type" value="Calibration Services">
         <span class="opt-label">Calibration Services</span>
+      </label>
+      <label class="product-option" data-class="critical">
+        <input type="checkbox" name="product_type" value="Valves / Pressure-Containing Parts">
+        <span class="opt-label">Valves / pressure-containing parts (complete valves, bodies, bonnets) — not “as-is” valve cores</span>
       </label>
 
       <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#475569;margin-top:8px;margin-bottom:2px;">📦 Non-Critical Supply</div>
@@ -395,16 +399,17 @@
     <div class="section-tag" id="risk-step-label">Step 3</div>
     <h2>Risk Assessment</h2>
     <p class="desc">Rate each factor from 1 (Low Risk) to 5 (Very High Risk). Be honest — this helps us plan appropriate support and reduces disruption for both parties.</p>
+    <div style="margin:0 0 14px;padding:10px 14px;border-radius:8px;background:#fffbeb;border:1px solid #fcd34d;color:#78350f;font-size:0.88rem;font-weight:700;">These are risk scores, not grades: 1 is the best score and 5 is the worst. Example: if you almost always deliver on time, score Delivery a 1.</div>
 
     <table class="risk-matrix">
       <thead>
         <tr>
           <th>Risk Factor</th>
-          <th>1<br><span style="font-weight:400;font-size:0.7rem;">Low</span></th>
+          <th>1<br><span style="font-weight:400;font-size:0.7rem;">Low (best)</span></th>
           <th>2<br><span style="font-weight:400;font-size:0.7rem;">Slight</span></th>
           <th>3<br><span style="font-weight:400;font-size:0.7rem;">Moderate</span></th>
           <th>4<br><span style="font-weight:400;font-size:0.7rem;">High</span></th>
-          <th>5<br><span style="font-weight:400;font-size:0.7rem;">Very High</span></th>
+          <th>5<br><span style="font-weight:400;font-size:0.7rem;">Very High (worst)</span></th>
         </tr>
       </thead>
       <tbody id="riskTableBody">
@@ -553,8 +558,8 @@ const PAGES = ['page-welcome','page-class','page-info','page-risk','page-questio
 // ═══════════════════════════════════════════════════════════
 const RISK_FACTORS = [
   { id: 'risk_financial',   label: 'Financial Stability Risk',           desc: 'Risk that financial challenges could affect your ability to deliver consistently.' },
-  { id: 'risk_delivery',    label: 'Delivery / On-Time History',         desc: 'Reliability of meeting agreed delivery dates and schedules.' },
-  { id: 'risk_quality',     label: 'Quality History',                    desc: 'Consistency of meeting specifications, QC performance, and defect trends.' },
+  { id: 'risk_delivery',    label: 'Delivery / On-Time History',         desc: 'Risk of late deliveries. 1 = almost always on time. 5 = often late.' },
+  { id: 'risk_quality',     label: 'Quality History',                    desc: 'Risk of defects or rejected product. 1 = very few problems. 5 = frequent problems.' },
   { id: 'risk_leadtime',    label: 'Lead Time / Supply Chain Complexity', desc: 'Potential delays caused by long lead times, multi-tier supply chains, or logistics.' },
   { id: 'risk_technical',   label: 'Technical Complexity',               desc: 'How technically challenging the product or service is and associated execution risks.' },
   { id: 'risk_singlesrc',   label: 'Single-Source / Replaceability',     desc: 'How difficult it would be to replace or dual-source this product/service if disrupted.' }
@@ -752,10 +757,12 @@ function updateClassResult() {
   const hasCritical = checked.some(c => c.closest('.product-option').dataset.class === 'critical');
   const hasNC       = checked.some(c => c.closest('.product-option').dataset.class === 'noncritical');
   const allExempt   = checked.every(c => c.closest('.product-option').dataset.class === 'exempt');
+  const hasOther    = checked.some(c => c.id === 'chk_other');
   let cls, label;
   if (hasCritical)      { cls = 'critical';    label = '⚙️ Classified as <strong>Critical</strong> — full qualification required'; resultEl.style.background='#fef2f2'; resultEl.style.color='#991b1b'; resultEl.style.border='1px solid #f87171'; }
   else if (hasNC)       { cls = 'noncritical'; label = '📦 Classified as <strong>Non-Critical</strong>'; resultEl.style.background='#f1f5f9'; resultEl.style.color='#334155'; resultEl.style.border='1px solid #cbd5e1'; }
   else if (allExempt)   { cls = 'exempt';      label = '📋 Classified as <strong>Exempt</strong> — minimal form required'; resultEl.style.background='#f1f5f9'; resultEl.style.color='#475569'; resultEl.style.border='1px solid #cbd5e1'; }
+  else if (hasOther)    { cls = 'noncritical'; label = '📝 IVS will review your description and set the classification'; resultEl.style.background='#eff6ff'; resultEl.style.color='#1d4ed8'; resultEl.style.border='1px solid #bfdbfe'; }
   state.classification = cls;
   resultEl.innerHTML = label;
   resultEl.style.display = 'block';
@@ -766,6 +773,12 @@ function submitClassification() {
   const checked = [...document.querySelectorAll('.product-option input[type=checkbox]:checked')];
   if (!checked.length) {
     document.getElementById('class-error').style.display = 'block';
+    return;
+  }
+  // "Other" needs a description: IVS sets the classification from it (QP-5.5.1)
+  if (document.getElementById('chk_other').checked && !document.getElementById('other_product_text').value.trim()) {
+    alert('Please describe your product or service.');
+    document.getElementById('other_product_text').focus();
     return;
   }
   // Collect selected product strings
@@ -1155,6 +1168,7 @@ async function generatePackage() {
 
   const pkg = {
     _format: 'IVS-SQ01-v1',
+    form_revision: "2",
     submitted_date: new Date().toISOString(),
     classification: detectedType,
     selected_products: state.selectedProducts || [],
